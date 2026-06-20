@@ -1,0 +1,16 @@
+// Encoded / obfuscated PowerShell execution
+// Platform: Microsoft Sentinel (DeviceProcessEvents) / Defender XDR Advanced Hunting
+// ATT&CK: T1059.001 (PowerShell), T1027 (Obfuscated Files or Information)
+// Intent: surface PowerShell launched with encoded payloads or stealth flags.
+// Tune the FileName allowlist and known-good parent processes for your estate.
+DeviceProcessEvents
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine has_any (
+        " -enc ", "-EncodedCommand", "FromBase64String",
+        "-nop -w hidden", "-NoProfile -WindowStyle Hidden",
+        "IEX(New-Object Net.WebClient)")
+// Cut common benign automation — extend for your environment
+| where InitiatingProcessFileName !in~ ("ccmexec.exe", "gpscript.exe")
+| project Timestamp, DeviceName, AccountName,
+          InitiatingProcessFileName, FileName, ProcessCommandLine
+| order by Timestamp desc

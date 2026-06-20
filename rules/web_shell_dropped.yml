@@ -1,0 +1,47 @@
+title: Possible Web Shell Written to a Web-Accessible Directory
+id: b2d7f190-4c6a-4e2b-9f33-7a1c8e5d04a2
+status: experimental
+description: >
+  Detects a web-server or application process writing a script file (.aspx, .asp,
+  .php, .jsp) into a web-accessible directory — a frequent post-exploitation step
+  after upload or deserialization flaws, including managed-file-transfer abuse.
+author: Mark Funcion
+date: 2026-06-19
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_proc:
+    Image|endswith:
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\nginx.exe'
+      - '\java.exe'
+      - '\tomcat9.exe'
+  selection_path:
+    TargetFilename|contains:
+      - '\wwwroot\'
+      - '\inetpub\'
+      - '\htdocs\'
+      - '\webapps\'
+  selection_ext:
+    TargetFilename|endswith:
+      - '.aspx'
+      - '.asp'
+      - '.ashx'
+      - '.php'
+      - '.jsp'
+  condition: selection_proc and selection_path and selection_ext
+falsepositives:
+  - Legitimate application deployments and CMS updates writing server-side pages
+  - CI/CD release agents publishing to web roots
+level: high
+fields:
+  - Image
+  - TargetFilename
+  - User
